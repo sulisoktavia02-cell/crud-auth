@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRUD Auth</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 min-h-screen p-8">
+
+<div class="max-w-6xl mx-auto">
+
+  <!-- HEADER -->
+  <div class="bg-white/20 backdrop-blur-lg rounded-2xl shadow-xl p-6 mb-6 border border-white/20">
+
+    <div class="flex justify-between items-center">
+
+      <div>
+        <h1 class="text-4xl font-bold text-white">
+          CRUD AUTH
+        </h1>
+
+        <p class="text-white/80 mt-2">
+          Manajemen Data Pengguna
+        </p>
+      </div>
+
+      <button onclick="logout()"
+        class="bg-red-500 hover:bg-red-600 transition text-white px-5 py-2 rounded-xl shadow-lg">
+        Logout
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- TABLE CARD -->
+  <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+
+    <div class="p-6 border-b">
+
+      <h2 class="text-2xl font-bold text-gray-700">
+        Daftar User
+      </h2>
+
+    </div>
+
+    <div class="overflow-x-auto">
+
+      <table class="w-full">
+
+        <thead class="bg-gray-100">
+
+          <tr>
+            <th class="p-4 text-left">ID</th>
+            <th class="p-4 text-left">Nama</th>
+            <th class="p-4 text-left">Email</th>
+            <th class="p-4 text-center">Aksi</th>
+          </tr>
+
+        </thead>
+
+        <tbody id="userTable"></tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div id="editModal"
+  class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+
+  <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md animate-fadeIn">
+
+    <h2 class="text-2xl font-bold mb-6 text-gray-700">
+      Edit User
+    </h2>
+
+    <div class="space-y-4">
+
+      <input
+        type="text"
+        id="editName"
+        placeholder="Nama"
+        class="w-full border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-300 p-3 rounded-xl outline-none">
+
+      <input
+        type="email"
+        id="editEmail"
+        placeholder="Email"
+        class="w-full border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-300 p-3 rounded-xl outline-none">
+
+    </div>
+
+    <div class="flex justify-end gap-3 mt-6">
+
+      <button onclick="closeModal()"
+        class="bg-gray-400 hover:bg-gray-500 transition text-white px-5 py-2 rounded-xl">
+        Batal
+      </button>
+
+      <button onclick="saveChanges()"
+        class="bg-blue-500 hover:bg-blue-600 transition text-white px-5 py-2 rounded-xl">
+        Simpan
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+const token = localStorage.getItem('token');
+
+const table = document.getElementById('userTable');
+
+let selectedUserId = null;
+
+if (!token) {
+  window.location.href = 'login.html';
+}
+
+// FETCH USERS
+function fetchUsers() {
+
+  fetch('http://localhost:3000/api/users', {
+
+    headers: {
+      Authorization: 'Bearer ' + token
+    }
+
+  })
+
+  .then(res => res.json())
+
+  .then(data => {
+
+    table.innerHTML = '';
+
+    data.forEach(user => {
+
+      table.innerHTML += `
+
+        <tr class="border-b hover:bg-gray-50 transition">
+
+          <td class="p-4 font-semibold text-gray-600">
+            ${user.id}
+          </td>
+
+          <td class="p-4">
+            ${user.name}
+          </td>
+
+          <td class="p-4 text-gray-600">
+            ${user.email}
+          </td>
+
+          <td class="p-4 text-center space-x-2">
+
+            <button
+              onclick="editUser(${user.id}, '${user.name}', '${user.email}')"
+              class="bg-yellow-400 hover:bg-yellow-500 transition text-white px-4 py-2 rounded-lg shadow">
+
+              Edit
+
+            </button>
+
+            <button
+              onclick="deleteUser(${user.id})"
+              class="bg-red-500 hover:bg-red-600 transition text-white px-4 py-2 rounded-lg shadow">
+
+              Delete
+
+            </button>
+
+          </td>
+
+        </tr>
+
+      `;
+
+    });
+
+  });
+
+}
+
+// EDIT
+function editUser(id, name, email) {
+
+  selectedUserId = id;
+
+  document.getElementById('editName').value = name;
+
+  document.getElementById('editEmail').value = email;
+
+  document.getElementById('editModal').classList.remove('hidden');
+
+}
+
+// CLOSE MODAL
+function closeModal() {
+
+  document.getElementById('editModal').classList.add('hidden');
+
+}
+
+// SAVE UPDATE
+function saveChanges() {
+
+  const name = document.getElementById('editName').value;
+
+  const email = document.getElementById('editEmail').value;
+
+  fetch(`http://localhost:3000/api/users/${selectedUserId}`, {
+
+    method: 'PUT',
+
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + token
+    },
+
+    body: JSON.stringify({
+      name,
+      email
+    })
+
+  })
+
+  .then(res => res.json())
+
+  .then(data => {
+
+    alert(data.message);
+
+    closeModal();
+
+    fetchUsers();
+
+  });
+
+}
+
+// DELETE
+function deleteUser(id) {
+
+  const confirmDelete = confirm('Yakin ingin menghapus user ini?');
+
+  if (!confirmDelete) return;
+
+  fetch(`http://localhost:3000/api/users/${id}`, {
+
+    method: 'DELETE',
+
+    headers: {
+      Authorization: 'Bearer ' + token
+    }
+
+  })
+
+  .then(res => res.json())
+
+  .then(data => {
+
+    alert(data.message);
+
+    fetchUsers();
+
+  });
+
+}
+
+// LOGOUT
+function logout() {
+
+  localStorage.removeItem('token');
+
+  window.location.href = 'login.html';
+
+}
+
+// LOAD
+fetchUsers();
+
+</script>
+
+</body>
+</html>
